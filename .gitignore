@@ -1,36 +1,48 @@
-# Logs
-logs
+HELP.md
+# 本机开发数据库凭据，不提交到远程仓库。
+**/src/main/resources/application-dev.yml
+release/app.env
+.local/
+.ai/
+logs/
 *.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
+*.log.gz
+target/
+.test-runtime/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
 
-node_modules
-.DS_Store
-dist-ssr
-coverage
-*.local
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
 
-/cypress/videos/
-/cypress/screenshots/
-
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
+### IntelliJ IDEA ###
 .idea
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+*.iws
+*.iml
+*.ipr
 
-*.tsbuildinfo
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
 
-# 本地工具配置（不纳入版本库）
-.codex/
-.apifox/
-.playwright-cli/
-output/playwright/
-output/project-build/
+### 本机编辑器和工具 ###
+/.vscode/*
+!/.vscode/extensions.json
+/.codex/
+/.apifox/
+/.playwright-cli/
+/node_modules/
+/output/playwright/
+/output/project-build/

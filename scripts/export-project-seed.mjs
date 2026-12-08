@@ -4,7 +4,7 @@ import vm from 'node:vm'
 import { fileURLToPath } from 'node:url'
 
 const backend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const frontend = path.resolve(process.argv[2] || path.join(backend, '..'))
+const frontend = path.resolve(process.argv[2] || path.join(backend, 'personal-website-ui'))
 const site = fs.readFileSync(path.join(frontend, 'src/content/siteContent.js'), 'utf8')
 const projectsLiteral = site.split('export const fallbackProjects = ')[1].split('\n\nexport const siteContent')[0]
 const translationsLiteral = site.split('const projectTranslations = ')[1].split('\n\nexport function localizeProjects')[0]

@@ -25,6 +25,8 @@ export default defineConfig({
     }
   },
   build: {
+    outDir: fileURLToPath(new URL('../dist/', import.meta.url)),
+    emptyOutDir: true,
     chunkSizeWarningLimit: 1000 // 将警告限制提高到 1000KB
   }
 })

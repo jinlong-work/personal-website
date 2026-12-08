@@ -3,13 +3,15 @@
 依赖方向：`admin → framework → system → common`。父工程统一版本，admin为唯一可执行Spring Boot模块。
 
 ```text
-backend/
+personal-website/
+├── pom.xml                      Maven 父工程
 ├── personal-website-admin/       com.jinlong.web：启动入口、HTTP接口、配置
 ├── personal-website-framework/   com.jinlong.framework：安全、Token、验证码、异常
 ├── personal-website-system/      com.jinlong.system：服务接口、实现、Mapper XML
 ├── personal-website-common/      com.jinlong.common：共享实体、AjaxResult、RedisCache
 ├── sql/                         PostgreSQL建表与迁移
-└── docs/                        接口与运行说明
+├── docs/                        接口与运行说明
+└── personal-website-ui/          Vue 前端
 ```
 
 启动类扫描 `com.jinlong`，Mapper扫描 `com.jinlong.system.mapper`。MyBatis别名包括common中的entity与system中的domain；XML位置为 `classpath*:mapper/system/*Mapper.xml`。SQL使用PostgreSQL的 `CURRENT_TIMESTAMP`、`coalesce`、日期CAST和 `string_to_array`，菜单query字段用双引号。

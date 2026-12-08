@@ -1,216 +1,103 @@
-# 曹进龙的个人作品集网站
+# 个人网站
 
-## 仓库结构与本地联调
+根目录是 Maven 父工程，Vue 前端位于 [`personal-website-ui/`](personal-website-ui/README.md)。
 
-| 目录 | 内容 | 运行入口 |
+- 本地联调时，先在仓库根目录用 JDK 25 启动后端（默认端口 `8080`），再进入 `personal-website-ui/` 执行 `pnpm install` 和 `pnpm dev`。前端开发地址为 `http://localhost:5173`，通过 `/api` 代理连接后端。
+- [后端发布包](release/README.md) 位于根目录的 `release/`。前端构建输出到根目录的 `dist/`，[静态 ZIP](personal-website-ui/release/README.md) 位于前端自己的发布目录。
+
+按 RuoYi-Vue 的模块与登录协议组织，使用 JDK 25、Spring Boot 4.1.1、Spring Security、MyBatis-Plus、PostgreSQL 和 Redis。
+
+## 当前模块
+
+- `personal-website-admin`：启动入口、登录控制器、验证码控制器与应用配置。
+- `personal-website-framework`：Spring Security、JWT、验证码配置、密码重试限制与异常处理。
+- `personal-website-system`：用户、菜单、配置服务及 Mapper XML。
+- `personal-website-common`：若依响应、实体、登录模型、RedisCache 与工具。
+
+唯一启动类是 `com.jinlong.web.PersonalWebsiteSysApplication`，扫描 `com.jinlong` 下的各模块。登录相关类名、接口路径与响应字段沿用若依。详细说明见 [架构说明](docs/architecture.md)。
+
+## 先执行 PostgreSQL SQL
+
+1. 在业务数据库执行 [003_ruoyi_login_postgresql.sql](sql/003_ruoyi_login_postgresql.sql)。新库创建登录所需8张表；若已执行旧001脚本，迁移原账号字段并保留ID、BCrypt哈希、邮箱、状态和角色。建议先备份原用户表。若旧ID=1不是ADMIN，脚本会整体回滚，请人工核实权限与ID。
+2. 若已有管理员，继续使用原账号与原密码；若没有管理员，在 [004_ruoyi_initial_admin_postgresql.sql](sql/004_ruoyi_initial_admin_postgresql.sql) 中替换 `initial_password` 后执行。需要 `pgcrypto` 扩展；同名用户或ID=1已存在时中止，不覆盖账号。
+3. 执行 [005_user_management_postgresql.sql](sql/005_user_management_postgresql.sql)，初始化三种角色与8个业务权限，统一角色关联并增加用户管理约束。脚本会先在同库私有schema备份相关数据，再在事务内迁移；成功执行后可重复调用并跳过变更。
+4. 当前结构不再执行历史001、002脚本。应用不自动运行SQL。
+
+表为 `sys_user`、`sys_dept`、`sys_role`、`sys_menu`、`sys_user_role`、`sys_role_menu`、`sys_config`、`sys_logininfor`，默认使用 `public` schema。用户状态 `0` 正常、`1` 停用；删除标记 `0` 存在、`2` 删除。若依以用户ID=1作为超级管理员。
+
+脚本不导入若依演示账号和演示菜单。初始 `sys_menu` 为空，因此 `/getRouters` 返回空数组。后台用户管理采用固定三种角色及服务端范围校验，不依赖演示菜单；仍不开放公开注册。
+
+## 首页项目管理
+
+新增项目内容、中英文说明、效果图图集、封面、精选展示、排序及发布/下架管理，首页从`GET /public/projects`读取已发布数据。已实际创建项目和图片资源表，将现有8个项目及27张效果图迁入，并配置私有MinIO项目桶`website-projects`。功能、接口、迁移记录及新环境初始化见[项目管理说明](docs/project-management.md)。
+
+项目代码已完成前后端编译检查，未运行测试。启动后台使用JDK25；重启前后端后可进入后台“项目管理”。
+
+## 用户管理接口
+
+新增用户台账、账号维护、密码重置、角色设置与启停接口，见 [用户管理接口与权限](docs/user-management.md)。本人账号资料及密码修改也已接入。
+
+用户台账已使用 MyBatis-Plus `Page` / `IPage` 和 PostgreSQL 分页插件，统一处理分页及总数查询，每页最多100条。后续业务优先采用 MyBatis-Plus 的通用 CRUD、Lambda 条件构造与分页能力；复杂 SQL 保留 XML 实现，约定见 [架构说明](docs/architecture.md) 和 [开发约定](AGENTS.md)。
+
+角色沿用 `admin`（超级管理员）、`common`（普通用户），新增 `manager`（管理员）。005迁移已初始化角色及权限数据；业务写入仍按角色标识查找记录，不假定角色编号。操作权限读取数据库的角色—权限关系，接口注解与业务范围校验共同控制访问。
+
+已于2026-10-15对当前配置的业务库实际执行005迁移并只读核对，原账号和密码哈希保持不变，见 [迁移执行记录](docs/database-migration-005.md)。未运行应用测试、构建或启动服务；后端代码需要重启后使用。
+
+## 配置与启动
+
+以下命令在仓库根目录执行。
+
+配置在 `personal-website-admin/src/main/resources`：公共 `application.yml` 与 Git 忽略的本机 `application-dev.yml`。保留现有本机数据库、Redis和密钥配置，默认启用dev。
+
+生产环境设置 `SPRING_PROFILES_ACTIVE=prod`，提供 `SPRING_DATASOURCE_URL`、`SPRING_DATASOURCE_USERNAME`、`SPRING_DATASOURCE_PASSWORD`、`SPRING_DATA_REDIS_HOST`、`SPRING_DATA_REDIS_PORT`、`SPRING_DATA_REDIS_PASSWORD`、`JWT_SECRET` 与 `AUTH_ALLOWED_ORIGINS`。JWT密钥至少64个UTF-8字节。Redis需要允许GET/SET/DEL/EXPIRE及EVAL。验证码消费与密码错误计数使用Lua，兼容Redis 5。
+
+项目图片复用既有MinIO连接，`MINIO_PROJECT_BUCKET`默认为`website-projects`。新环境完成005后执行006项目迁移并初始化内容，详见项目管理说明；Nginx上传限制调整为12m，头像本身仍限制2MiB。
+
+```powershell
+# 根目录，使用JDK 25；此工程使用本机Maven，不再依赖已删除的mvnw。
+mvn test
+mvn -pl personal-website-admin -am install -DskipTests
+mvn -pl personal-website-admin spring-boot:run
+
+# 发布构建必须clean，防止旧target/classes中残留dev凭据。
+mvn -Prelease clean package
+java -jar personal-website-admin/target/personal-website-admin-0.0.1-SNAPSHOT.jar
+```
+
+`release` profile排除 `application-dev.yml`。`release/personal-website-api.jar` 已更新为当前admin模块的构建产物，文件名沿用以兼容已有Docker部署。生产环境的MinIO配置和Nginx代理规则见 [发布说明](release/README.md)。
+
+## 登录协议
+
+| 方法 | 路径 | 用途 |
 | --- | --- | --- |
-| 仓库根目录 | Vue 前端，源码在 `src/`，静态发布目录为 `dist/` | `pnpm install`，然后运行 `pnpm dev` |
-| [backend/](backend/README.md) | Spring Boot 后端，包含 Maven 模块、SQL 迁移和 Docker 发布包 | 在 `backend/` 中使用 JDK 25，按后端 README 启动 |
+| GET | `/captchaImage` | 匿名获取验证码，返回 `captchaEnabled`、`uuid`、`img` |
+| POST | `/login` | JSON字段 `username`、`password`、`code`、`uuid`，成功返回顶层 `token` |
+| GET | `/getInfo` | 返回 `user`、`roles`、`permissions`及密码提醒字段 |
+| GET | `/getRouters` | 返回若依 `RouterVo` 格式的菜单树 |
+| POST | `/logout` | 撤销当前会话，返回 `code:200` |
 
-发布包分别位于 [前端 release/](release/README.md) 和 [后端 backend/release/](backend/release/README.md)。
+成功响应使用若依 `AjaxResult` 的数字 `code` 与 `msg`；后续请求使用 `Authorization: Bearer <token>`。登录示例：
 
-## 后台登录与管理首页
-
-点击首页导航中的姓名进入 `/#/admin`，未登录时跳转到 `/#/admin/login`。登录页支持账号、密码、验证码、密码显示切换、表单校验与错误反馈；登录成功后获取真实账号资料并进入后台。已有会话打开后台或登录页时，先由后端确认状态。
-
-- 对接当前若依格式接口：`GET /captchaImage`、`POST /login`、`GET /getInfo`、`POST /logout`。请求统一经过 `/api` 前缀，响应采用数值 `code` 和 `msg`，登录令牌从顶层 `token` 读取。
-- 验证码按 `captchaEnabled` 开关显示；图片可点击刷新，加载失败可重试。每次登录失败后重新获取验证码，因为后端会消费验证码标识。
-- 登录使用 Bearer JWT，令牌保存在 `sessionStorage`，密码和验证码不缓存。浏览器禁用存储时使用当前页面内存。旧接口格式的会话会自动清理，需要重新登录。
-- `src/api/admin/auth.js` 定义接口，`src/utils/request.js` 注入 Authorization 并处理 HTTP 或业务响应中的 401。登录和验证码请求不附带旧令牌；403 只提示本次操作无权限。
-- 后台展示服务端返回的账号、昵称、角色、邮箱、手机号、部门和最近登录时间。JWT 的到期时间仅用于展示凭证有效期；Redis 会话是否失效及续期由服务端判断，不根据客户端解码结果授予访问权限。
-- 退出成功或登录失效时清除本机会话并返回登录页。从后台返回公开网站不会退出登录。临时网络或认证服务故障保留已有令牌，允许恢复后重新验证。
-- 账号资料、头像和密码统一在“用户管理”中维护，已移除独立“账号信息”页面及相关入口。
-
-本地联调：先在 `backend/` 中启动后端（默认 `8080`），再在仓库根目录运行 `pnpm dev`，通过 `http://localhost:5173` 访问。Vite 将 `/api/*` 代理到 `http://127.0.0.1:8080/*` 并去掉 `/api` 前缀，以匹配后端根路径接口。前端固定使用 `5173` 端口。
-
-生产部署使用 HTTPS，将同域名的 `/api/*` 反向代理到后端时同样去掉 `/api` 前缀；Vite 开发代理不会随静态构建部署。也可将 `VITE_API_BASE_URL` 配置为实际后端根地址。跨域部署时，后端 `AUTH_ALLOWED_ORIGINS` 应包含前端来源并允许 Authorization 请求头；前端不携带 Cookie 凭据。
-
-最新生产构建、静态ZIP及部署代理规则见 [前端发布说明](release/README.md)。
-
-## 用户管理台账
-
-超级管理员和管理员登录后可在后台侧栏进入“用户管理”。台账显示账号、昵称、联系方式、角色、状态、创建时间和最近登录时间，支持搜索、角色与状态筛选、分页、新增用户、编辑账号、重置密码、启停账号和设置角色。
-
-- 超级管理员（`admin`）：查看和管理全部用户，可为其他用户分配三种角色。
-- 管理员（`manager`）：查看本人及普通用户，维护普通用户账号、密码和状态，新增账号只能选择普通用户。
-- 普通用户（`common`）：不显示用户管理入口，账号资料、头像和密码由管理员维护。接口仍执行服务端权限限制。
-- 内置超级管理员（用户 ID 为 1）不可停用或调整角色；所有用户都不能停用自己或调整自己的角色。角色设置为单选。
-- 前端接口见 `src/api/admin/users.js`，对应后端 `/system/users`。数据库已执行后端 `sql/005_user_management_postgresql.sql`，初始化三种角色、操作权限及单角色约束；新环境也应执行该迁移。
-- 密码至少8个字符、最多72个UTF-8字节，仅输入新密码，不展示或回填已有密码；账号修改后使用新账号登录，重置密码后旧会话需重新登录。
-
-后端与MinIO的既有验证记录见后端用户管理文档。本次项目管理完成前后端编译检查，未运行测试，头像裁剪及项目管理交互由用户自行验证。
-
-### 用户头像
-
-用户管理的新增、编辑弹窗支持上传、手动裁剪、预览、更换和移除头像；列表与顶部账号栏同步显示，图片失效时回退为昵称首字。支持 JPG / JPEG / PNG / WebP / GIF / BMP / AVIF，原图最大2 MiB，边长不超过4096、总像素不超过1600万；AVIF 等格式需要当前浏览器能够解码。
-
-选图后打开裁剪弹窗，固定1:1方形选区，支持移动图片、拖动或缩放选框、滚轮或滑块缩放、旋转90°及重置，同时预览方形与圆形效果。浏览器先将原图解码为静态画面，再按选区生成最大512×512的PNG，小图不强行放大，GIF及其他动图保存为静态头像。确认裁剪只更新本地预览，保存用户时才上传；取消裁剪保留先前头像。
-
-本次编辑期间“重新裁剪”保留未裁剪原图和已确认选区；关闭用户弹窗后释放原图。已保存的历史头像也可重新裁剪，范围仅限现有头像图片，恢复原图其他区域需重新选择本地文件。
-
-图片通过 `POST /files/avatars` 上传至后端，再保存返回的 `avatar` 相对路径。前端不保存 MinIO 密钥，也不直连9000或9001端口；图片通过同一 `VITE_API_BASE_URL`（默认 `/api`）访问。MinIO 的配置、部署注意事项和接口说明见后端 `docs/user-management.md` 的“头像上传与 MinIO”。
-
-相关组件：`AvatarPicker.vue`、`AvatarCropDialog.vue`、`UserAvatar.vue`；图片读取与转换：`src/utils/avatarImage.js`；上传接口：`src/api/admin/files.js`。裁剪依赖为 Cropper.js 2.3.0，首次打开裁剪窗口时加载。
-
-## 新版首页与 AI 演示
-
-首页采用固定四页的横向作品册：首页 → 经历与能力 → 项目作品 → 联系方式。全部项目集中展示在第三页，每页内容超出高度时独立上下滚动。底部提供章节跳转、页码和前后翻页，支持键盘左右键、触控板横向滑动和手机横向滑动；纵向滚轮用于阅读当前页。地球拖动、输入和弹窗操作不会触发翻页。翻页有纸页转动与书脊阴影，系统开启减少动态效果时直接切页。内容仍读取现有简历、项目接口，不需数据库迁移。
-
-后台新增“在线简历”，用于维护首页基本信息、中英文介绍、教育背景、工作经历与技术栈。教育、工作和技术栈集中在首页第二屏，项目展示在其后。管理员在后台保存后刷新首页即可生效；支持经历与技术分组增删排序、未保存修改提醒及版本冲突保护。当前开发库已完成初始化，新环境需执行后端007迁移，操作说明见后端 `docs/resume-management.md`；原有 PDF 简历保持独立维护。
-
-首页三维地球支持访客点击授权定位，并通过后端高德逆地理编码显示“你在重庆”等城市名称。城市识别失败或无城市信息时保留“你在这里”。高德 Web 服务 Key 只配置在后端 `.local/location.properties` 或 `AMAP_WEB_SERVICE_KEY` 环境变量中；具体申请与配置步骤见后端 `docs/visitor-location.md`。开发预览可用 `VITE_API_PROXY_TARGET` 切换后端地址，默认仍为 `http://127.0.0.1:8080`。
-
-首页已接入 Spatial Portfolio 设计，运行 `pnpm dev` 后访问根路径即可查看。包括桌面与移动端布局、等高线入场与浮动、鼠标视差和滚动渐入，动效固定开启。
-
-- `src/views/HomeView.vue`：首页布局、项目配置加载、联系方式与弹窗联动。
-- `src/components/SpatialTerrain.vue`：可编辑 SVG 地形动效。
-- `src/components/PortfolioAssistant.vue`：AI 演示窗口、消息状态与项目卡片。
-- `src/services/portfolioAssistant.js`：问答数据入口。目前仅提供本地示例回答，不调用模型。
-
-接入真实 AI 时，替换 `getPortfolioReply({ question, history, projects, signal })` 的实现，调用自己的后端服务；返回 `{ text, projectIds?, showResume?, showContact? }` 即可沿用现有窗口。`projectIds` 对应项目数据中的数字 ID。窗口已支持请求取消和失败提示，密钥应保存在服务端，勿写入前端代码。同时更新窗口底部的演示提示。
-
-首页项目现由后台数据库管理，通过`GET /public/projects`读取已发布项目；接口返回空列表或失败时不会重新展示已下架、已删除的静态项目。旧`public/config/projects.json`与本地项目内容保留为初始迁移来源，PDF简历预览与下载保留。`public/design-preview.html`是此前的独立设计预览，正式入口为Vue首页。
-
-### 项目管理
-
-后台“项目管理”支持新增、编辑、删除、搜索、分页、发布/下架、精选展示和排序；可编辑项目介绍、技术栈、项目贡献、首页卡片文案及可选英文内容。英文未填写的字段使用中文。
-
-效果图支持多选、预览、设为封面、前移/后移和移除，最多12张，每张原图最大10MiB。支持JPG/JPEG、PNG、WebP、GIF、BMP、AVIF，保留原比例，动图转换为静态图；保存时上传至后端，再保存图片路径。浏览器不包含MinIO密钥。
-
-现有8个项目及27张图片已迁入数据库和私有MinIO项目桶。项目列表按排序值升序展示，第一张图为封面；只有已发布项目会出现在首页。删除为逻辑删除，移除图片时保留存储对象。编辑带版本号，发生并发冲突时需刷新后重新编辑。
-
-相关文件：`AdminProjectManager.vue`、`src/api/admin/projects.js`、`src/utils/projectImage.js`。后台项目权限为`website:project:*`，管理员与超级管理员已授权。重启后端与前端、刷新后台账号信息后可进入；完整建表、MinIO及接口说明见后端`docs/project-management.md`。生产代理需允许12m上传请求。
-
-这是一个使用 Vue 3 构建的现代化个人简历和作品集网站，展示了我的 WebGIS 开发技能和项目经验。
-
-## 🌟 网站特色
-
-- **响应式设计**：完美适配桌面端、平板和移动端
-- **3D 交互**：首页集成 Three.js 3D 场景展示
-- **动态效果**：打字机特效、平滑滚动、动画过渡
-- **现代 UI**：精美的渐变效果、卡片式布局
-- **完整内容**：个人介绍、技术技能、教育背景
-
-## 📦 技术栈
-
-- **框架**: Vue 3 (Composition API)
-- **构建工具**: Vite
-- **路由**: Vue Router
-- **状态管理**: Pinia
-- **样式**: SCSS
-- **3D**: Three.js
-- **动画**: GSAP
-- **图标**: FontAwesome
-- **轮播**: Swiper
-- **测试**: Vitest
-
-## 🚀 快速开始
-
-### 安装依赖
-
-```bash
-pnpm install
+```json
+{"username":"admin","password":"你的登录密码","code":"验证码答案","uuid":"captchaImage返回的uuid"}
 ```
 
-### 开发模式
+验证码图片使用 `data:image/jpeg;base64,<img>` 显示。默认数学验证码，有效期2分钟，提交后无论对错均消费一次；切换字符验证码设置 `ruoyi.captchaType: char`。验证码开关取 `sys_config` 的 `sys.account.captchaEnabled`；直接改配置表后需重启应用更新缓存。
 
-```bash
-pnpm dev
-```
+用户名不区分大小写，不自动去掉账号两端空白；密码至少5个字符且UTF-8编码不超过72字节，使用BCrypt。5次错误后限制10分钟，同一账号不同大小写共用计数。错误账号、错误密码及停用账号使用统一失败提示。
 
-### 构建生产版本
+JWT仅携带随机登录标识与账号，Redis存储服务端会话。默认30分钟过期，剩余20分钟内续期，最长8小时重新登录。退出删除当前会话；续期不会重建已退出会话。鉴权重新查询用户与权限，因此停用、删除、密码哈希或角色权限变化对下一次请求生效。所有认证缓存使用 `token.key-prefix` 隔离；`user.password.maxRetryCount` 与 `lockTime` 可配置。
 
-```bash
-pnpm build
-```
+未登录或无效Token返回HTTP 401；权限不足403；验证码/参数错误400；重试限制429；数据库或Redis不可用503。`/getInfo` 不返回密码哈希。完整接口文档在 [OpenAPI](docs/openapi.yaml)，可导入Apifox。
 
-### 预览构建结果
+Apifox 可导入 [OpenAPI JSON](docs/apifox-login.openapi.json) 或上述 YAML，两份内容一致。具体操作顺序与错误排查见 [Apifox 测试步骤](docs/apifox-testing.md)。
 
-```bash
-pnpm preview
-```
+Apifox“个人网站接口”项目的“登录认证”目录已按当前源码更新。最新离线文档为 [认证 OpenAPI 1.3](docs/apifox-auth.openapi.json)，使用步骤见 [认证接口联调指南](docs/apifox-auth-guide.md)，包含验证码图片展示、自动保存 Token 和退出后的失效验证。
 
-### 运行测试
+现有前端若仍调用 `/api/auth/*`，需要改为上述若依路径，并读取顶层 `token`、`msg` 和数字 `code`。本次修改集中在后台工程。
 
-```bash
-pnpm test:unit
-```
+## 验证
 
-### 代码格式化
+登录流程测试隔离数据库和Redis，覆盖真实MVC、安全过滤器、BCrypt、JWT、密码字段隐藏、验证码、注销、重试限制、账号状态、权限路由和CORS。
 
-```bash
-pnpm lint
-```
-
-## 📁 项目结构
-
-```
-src/
-├── components/          # Vue 组件
-│   ├── AppHome.vue     # 首页组件
-│   ├── AppAbout.vue    # 关于我组件
-│   ├── AppSkills.vue   # 技能展示组件
-│   ├── AppQualification.vue  # 教育背景组件
-│   ├── AppNav.vue       # 导航组件
-│   ├── AppFooter.vue    # 页脚组件
-│   ├── MyOfficeScene.vue    # Three.js 3D 场景
-│   └── TheQualificationItem.vue  # 资格项组件
-├── views/              # 页面视图
-│   └── HomeView.vue    # 主页视图
-├── styles/             # 全局样式
-├── assets/             # 静态资源
-├── App.vue            # 根组件
-└── main.js            # 入口文件
-```
-
-## 📋 网站内容
-
-### 首页
-- 欢迎语打字机特效
-- WebGIS 工程师职业介绍
-- Three.js 3D 互动场景
-- 滚动引导
-
-### 关于我
-- 个人照片展示
-- 自我介绍
-- 基本信息（年龄、学历）
-
-### 技能
-- 前端技术栈展示
-- GIS 相关技术
-- 开发工具和框架
-
-### 教育背景
-- 学历信息
-- 毕业院校
-- 专业介绍
-
-### 联系方式
-- 电话
-- 微信
-- 邮箱
-- 现居住地
-
-## 🌐 在线访问
-
-网站地址：[www.caojinlong.top](https://www.caojinlong.top)
-
-## 📱 联系方式
-
-- **邮箱**: 1426559553@qq.com
-- **电话**: 13310539521
-- **微信**: 查看网站二维码
-- **现居住地**: 广东惠州
-
-## 📄 关于我
-
-我叫曹进龙，2023年毕业于湖北大学地理信息科学专业。在过去的一年中，我深入学习了 WebGIS 开发相关的知识，掌握了诸如 Vue、Openlayers、Mapbox、Cesium 等前端技术，并且熟悉使用这些技术来开发与 GIS 相关的应用。我对地理信息系统有着浓厚的兴趣，乐于钻研技术细节，致力于将地理数据与现代 Web 技术相结合，开发出高效、直观的 GIS 应用。
-
-## 📝 开发说明
-
-本项目使用中文作为主要语言，已移除国际化功能，确保内容的一致性和简洁性。
-
-## 📄 许可证
-
-© 2024 Caojinlong. All rights reserved.
+可选Redis集成测试使用单独的本机测试实例，通过 `mvn -Dtest.redis.port=端口 test` 验证缓存序列化、Lua单次消费和失败计数。不要使用业务Redis端口。SQL已通过PostgreSQL SQL/PLpgSQL解析器语法检查；未在你的远程PostgreSQL数据库执行，实际建表和迁移请按上述步骤完成。

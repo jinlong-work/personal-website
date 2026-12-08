@@ -60,7 +60,7 @@ MinIO使用既有`MINIO_ENDPOINT`、`MINIO_ACCESS_KEY`、`MINIO_SECRET_KEY`，�
 
 先完成003/004（按需）/005用户与权限迁移。006为事务性、可重复执行的增量迁移，发现未登记的同名项目表时会停止，不覆盖已有数据。
 
-在 `backend/` 目录执行：
+在仓库根目录执行：
 
 ```powershell
 python -m pip install --target .local/project-tools --no-compile -r scripts/project-provision-requirements.txt
