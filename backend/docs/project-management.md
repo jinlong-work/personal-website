@@ -60,12 +60,14 @@ MinIO使用既有`MINIO_ENDPOINT`、`MINIO_ACCESS_KEY`、`MINIO_SECRET_KEY`，�
 
 先完成003/004（按需）/005用户与权限迁移。006为事务性、可重复执行的增量迁移，发现未登记的同名项目表时会停止，不覆盖已有数据。
 
+在 `backend/` 目录执行：
+
 ```powershell
 python -m pip install --target .local/project-tools --no-compile -r scripts/project-provision-requirements.txt
 # 默认只读检查；连接来自环境变量及本机忽略配置。
 python scripts/provision_projects.py
 # 显式创建表、权限、私有桶，并从已保存的seed首次导入旧站内容及图片。
-python scripts/provision_projects.py --apply --frontend-root ../personal-website
+python scripts/provision_projects.py --apply
 ```
 
 `sql/006_project_seed.json`保存初始中英文项目内容，`scripts/export-project-seed.mjs`用于从迁移前的静态配置生成它。初始化后以数据库为准，不用此脚本覆盖日常编辑内容；初始化脚本的seed标识会阻止重复导入。凭据仅从环境和忽略文件读取，命令行与执行记录不包含密钥。

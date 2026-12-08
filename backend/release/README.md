@@ -1,5 +1,7 @@
 # 后端发布包
 
+从 GitHub 获取后端产物时，使用本仓库 `main` 分支的 [`backend/release/`](./) 目录。
+
 `personal-website-api.jar` 为当前 `personal-website-admin` 模块构建的 Spring Boot 可执行 JAR，沿用原发布文件名以兼容已有 Docker 配置，运行环境为 Java 25。发布包排除了本机 `application-dev.yml` 和 `.local/`，数据库、Redis、JWT及MinIO密钥需要在服务器提供。
 
 ## 重新生成

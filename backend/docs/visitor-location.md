@@ -12,7 +12,7 @@
    app.geolocation.amap-key=填写自己的Web服务Key
    ```
 
-   此文件被 `.gitignore` 排除，不要提交到版本库。后端工作目录应为 `personal-website-sys`，修改后重启后端。
+   此文件被 `.gitignore` 排除，不要提交到版本库。后端工作目录应为 `backend/`，修改后重启后端。
 4. 生产环境优先使用环境变量 `AMAP_WEB_SERVICE_KEY`，它会覆盖本地文件配置。可在既有部署环境文件中设置；不要使用前端 `VITE_` 变量保存密钥。
 5. 如果在高德控制台设置 IP 白名单，填写**后端服务器的公网出口 IP**，不是访客 IP；本地开发则使用本机网络的公网出口 IP。
 

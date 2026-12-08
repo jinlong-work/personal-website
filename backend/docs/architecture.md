@@ -3,7 +3,7 @@
 依赖方向：`admin → framework → system → common`。父工程统一版本，admin为唯一可执行Spring Boot模块。
 
 ```text
-personal-website-sys/
+backend/
 ├── personal-website-admin/       com.jinlong.web：启动入口、HTTP接口、配置
 ├── personal-website-framework/   com.jinlong.framework：安全、Token、验证码、异常
 ├── personal-website-system/      com.jinlong.system：服务接口、实现、Mapper XML

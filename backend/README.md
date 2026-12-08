@@ -40,6 +40,8 @@
 
 ## 配置与启动
 
+以下命令在本仓库的 `backend/` 目录执行。
+
 配置在 `personal-website-admin/src/main/resources`：公共 `application.yml` 与 Git 忽略的本机 `application-dev.yml`。保留现有本机数据库、Redis和密钥配置，默认启用dev。
 
 生产环境设置 `SPRING_PROFILES_ACTIVE=prod`，提供 `SPRING_DATASOURCE_URL`、`SPRING_DATASOURCE_USERNAME`、`SPRING_DATASOURCE_PASSWORD`、`SPRING_DATA_REDIS_HOST`、`SPRING_DATA_REDIS_PORT`、`SPRING_DATA_REDIS_PASSWORD`、`JWT_SECRET` 与 `AUTH_ALLOWED_ORIGINS`。JWT密钥至少64个UTF-8字节。Redis需要允许GET/SET/DEL/EXPIRE及EVAL。验证码消费与密码错误计数使用Lua，兼容Redis 5。

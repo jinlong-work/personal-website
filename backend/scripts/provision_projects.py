@@ -191,7 +191,7 @@ def apply(db, client, bucket, local_path, frontend):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--apply', action='store_true')
-    parser.add_argument('--frontend-root', type=Path, default=ROOT.parent / 'personal-website')
+    parser.add_argument('--frontend-root', type=Path, default=ROOT.parent)
     arguments = parser.parse_args()
     try:
         settings = configuration()
